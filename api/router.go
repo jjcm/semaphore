@@ -635,6 +635,25 @@ func servePublic(w http.ResponseWriter, r *http.Request) {
 	serveFile(w, r, newPath)
 }
 
+// acceptedEncodings returns which precompressed variants the client accepts,
+// in order of preference (brotli first: densest codec).
+func acceptedEncodings(r *http.Request) []string {
+	accept := r.Header.Get("Accept-Encoding")
+	var encodings []string
+	if strings.Contains(accept, "br") {
+		encodings = append(encodings, "br")
+	}
+	if strings.Contains(accept, "gzip") {
+		encodings = append(encodings, "gzip")
+	}
+	return encodings
+}
+
+var encodingSuffixes = map[string]string{
+	"br":   ".br",
+	"gzip": ".gz",
+}
+
 func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 	res, err := publicAssets.ReadFile(
 		fmt.Sprintf("public/%s", name),
@@ -649,6 +668,8 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 
 		return
 	}
+
+	contentModified := false
 
 	if util.WebHostURL != nil && name == "index.html" {
 		baseURL := util.WebHostURL.String()
@@ -665,6 +686,8 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 				1,
 			),
 		)
+
+		contentModified = true
 	}
 
 	if !strings.HasSuffix(name, ".html") {
@@ -672,6 +695,26 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 			"Cache-Control",
 			fmt.Sprintf("max-age=%d, public, must-revalidate, proxy-revalidate", 24*time.Hour),
 		)
+	}
+
+	// Serve a precompressed sibling (generated at build time) when the client
+	// accepts the encoding and the response body is served verbatim.
+	if !contentModified {
+		w.Header().Add("Vary", "Accept-Encoding")
+		for _, encoding := range acceptedEncodings(r) {
+			compressed, cErr := publicAssets.ReadFile(
+				fmt.Sprintf("public/%s%s", name, encodingSuffixes[encoding]),
+			)
+			if cErr != nil {
+				continue
+			}
+
+			// http.ServeContent derives Content-Type from the original name's
+			// extension, so only the encoding needs to be declared here.
+			w.Header().Set("Content-Encoding", encoding)
+			res = compressed
+			break
+		}
 	}
 
 	http.ServeContent(
