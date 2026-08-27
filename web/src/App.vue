@@ -1201,6 +1201,7 @@ export default {
     if (bootData && bootData.authenticated === false) {
       delete window.semaphoreBootData;
       window.semaphoreLoginMetadata = bootData.login_metadata;
+      window.semaphoreUnauthenticated = true;
       if (this.$route.path !== '/auth/login') {
         await this.$router.replace({
           path: '/auth/login',

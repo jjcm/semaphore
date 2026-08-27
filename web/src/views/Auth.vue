@@ -474,6 +474,13 @@ export default {
     },
 
     async getAuthenticationStatus() {
+      // The server already proved this request unauthenticated when it
+      // served the document, so the probe round trip can be skipped.
+      if (window.semaphoreUnauthenticated) {
+        delete window.semaphoreUnauthenticated;
+        return { status: 'unauthenticated' };
+      }
+
       try {
         await axios({
           method: 'get',
