@@ -291,54 +291,58 @@ type loginMetadata struct {
 }
 
 // nolint: gocyclo
+func buildLoginMetadata() *loginMetadata {
+	config := &loginMetadata{
+		OidcProviders:     make([]loginMetadataOidcProvider, len(util.Config.OidcProviders)),
+		LoginWithPassword: !util.Config.PasswordLoginDisable,
+	}
+
+	ldapProviders := util.Config.ActiveLdapProviders()
+	config.LdapProviders = make([]loginMetadataLdapProvider, 0, len(ldapProviders))
+	for _, entry := range ldapProviders {
+		name := entry.Provider.DisplayName
+		if name == "" {
+			name = entry.ID
+		}
+		config.LdapProviders = append(config.LdapProviders, loginMetadataLdapProvider{
+			ID:    entry.ID,
+			Name:  name,
+			Color: entry.Provider.Color,
+			Icon:  entry.Provider.Icon,
+		})
+	}
+	config.LoginWithLdap = len(ldapProviders) > 0
+
+	i := 0
+
+	for k, v := range util.Config.OidcProviders {
+		config.OidcProviders[i] = loginMetadataOidcProvider{
+			ID:    k,
+			Name:  v.DisplayName,
+			Color: v.Color,
+			Icon:  v.Icon,
+		}
+		i++
+	}
+
+	sort.Slice(config.OidcProviders, func(i, j int) bool {
+		a := util.Config.OidcProviders[config.OidcProviders[i].ID]
+		b := util.Config.OidcProviders[config.OidcProviders[j].ID]
+		return a.Order < b.Order
+	})
+
+	if util.Config.Mfa.Totp.Enabled {
+		config.AuthMethods.Totp = &LoginTotpAuthMethod{
+			AllowRecovery: util.Config.Mfa.Totp.AllowRecovery,
+		}
+	}
+
+	return config
+}
+
 func login(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" {
-		config := &loginMetadata{
-			OidcProviders:     make([]loginMetadataOidcProvider, len(util.Config.OidcProviders)),
-			LoginWithPassword: !util.Config.PasswordLoginDisable,
-		}
-
-		ldapProviders := util.Config.ActiveLdapProviders()
-		config.LdapProviders = make([]loginMetadataLdapProvider, 0, len(ldapProviders))
-		for _, entry := range ldapProviders {
-			name := entry.Provider.DisplayName
-			if name == "" {
-				name = entry.ID
-			}
-			config.LdapProviders = append(config.LdapProviders, loginMetadataLdapProvider{
-				ID:    entry.ID,
-				Name:  name,
-				Color: entry.Provider.Color,
-				Icon:  entry.Provider.Icon,
-			})
-		}
-		config.LoginWithLdap = len(ldapProviders) > 0
-
-		i := 0
-
-		for k, v := range util.Config.OidcProviders {
-			config.OidcProviders[i] = loginMetadataOidcProvider{
-				ID:    k,
-				Name:  v.DisplayName,
-				Color: v.Color,
-				Icon:  v.Icon,
-			}
-			i++
-		}
-
-		sort.Slice(config.OidcProviders, func(i, j int) bool {
-			a := util.Config.OidcProviders[config.OidcProviders[i].ID]
-			b := util.Config.OidcProviders[config.OidcProviders[j].ID]
-			return a.Order < b.Order
-		})
-
-		if util.Config.Mfa.Totp.Enabled {
-			config.AuthMethods.Totp = &LoginTotpAuthMethod{
-				AllowRecovery: util.Config.Mfa.Totp.AllowRecovery,
-			}
-		}
-
-		helpers.WriteJSON(w, http.StatusOK, config)
+		helpers.WriteJSON(w, http.StatusOK, buildLoginMetadata())
 		return
 	}
 

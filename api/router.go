@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -635,6 +636,25 @@ func servePublic(w http.ResponseWriter, r *http.Request) {
 	serveFile(w, r, newPath)
 }
 
+// acceptedEncodings returns which precompressed variants the client accepts,
+// in order of preference (brotli first: densest codec).
+func acceptedEncodings(r *http.Request) []string {
+	accept := r.Header.Get("Accept-Encoding")
+	var encodings []string
+	if strings.Contains(accept, "br") {
+		encodings = append(encodings, "br")
+	}
+	if strings.Contains(accept, "gzip") {
+		encodings = append(encodings, "gzip")
+	}
+	return encodings
+}
+
+var encodingSuffixes = map[string]string{
+	"br":   ".br",
+	"gzip": ".gz",
+}
+
 func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 	res, err := publicAssets.ReadFile(
 		fmt.Sprintf("public/%s", name),
@@ -648,6 +668,37 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 		)
 
 		return
+	}
+
+	contentModified := false
+
+	// A request without a session cookie is definitely unauthenticated, so
+	// the boot-critical API data the client would otherwise fetch in two
+	// chained round trips (session state, then sign-in metadata) can be
+	// inlined into the document. Requests with a cookie keep the normal
+	// client-side flow.
+	if name == "index.html" {
+		if _, cErr := r.Cookie("semaphore"); cErr != nil {
+			bootData := struct {
+				Authenticated bool           `json:"authenticated"`
+				LoginMetadata *loginMetadata `json:"login_metadata"`
+			}{
+				Authenticated: false,
+				LoginMetadata: buildLoginMetadata(),
+			}
+
+			// encoding/json escapes <, > and & so the payload is safe to
+			// embed inside a script element.
+			if bootJSON, jErr := json.Marshal(bootData); jErr == nil {
+				res = bytes.Replace(
+					res,
+					[]byte("</head>"),
+					[]byte("<script>window.semaphoreBootData="+string(bootJSON)+"</script></head>"),
+					1,
+				)
+				contentModified = true
+			}
+		}
 	}
 
 	if util.WebHostURL != nil && name == "index.html" {
@@ -665,13 +716,39 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 				1,
 			),
 		)
+
+		contentModified = true
 	}
 
-	if !strings.HasSuffix(name, ".html") {
+	if strings.HasSuffix(name, ".html") {
+		// A short freshness window lets repeat visits within it skip the
+		// revalidation round trip while still picking up new deploys quickly.
+		w.Header().Add("Cache-Control", "max-age=60, public, must-revalidate")
+	} else {
 		w.Header().Add(
 			"Cache-Control",
 			fmt.Sprintf("max-age=%d, public, must-revalidate, proxy-revalidate", 24*time.Hour),
 		)
+	}
+
+	// Serve a precompressed sibling (generated at build time) when the client
+	// accepts the encoding and the response body is served verbatim.
+	if !contentModified {
+		w.Header().Add("Vary", "Accept-Encoding")
+		for _, encoding := range acceptedEncodings(r) {
+			compressed, cErr := publicAssets.ReadFile(
+				fmt.Sprintf("public/%s%s", name, encodingSuffixes[encoding]),
+			)
+			if cErr != nil {
+				continue
+			}
+
+			// http.ServeContent derives Content-Type from the original name's
+			// extension, so only the encoding needs to be declared here.
+			w.Header().Set("Content-Encoding", encoding)
+			res = compressed
+			break
+		}
 	}
 
 	http.ServeContent(

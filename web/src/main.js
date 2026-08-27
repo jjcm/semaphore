@@ -1,7 +1,6 @@
 import Vue from 'vue';
 import axios from 'axios';
 import { AnsiUp } from 'ansi_up';
-import { Line, Bar } from 'vue-chartjs/legacy';
 
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -105,8 +104,10 @@ Vue.filter('formatMilliseconds', (value) => {
 // -------------
 //
 
-Vue.component('LineChartGenerator', Line);
-Vue.component('BarChartGenerator', Bar);
+// Charting is only used by a few views, so the chart library is loaded on
+// demand instead of riding in the entry bundle.
+Vue.component('LineChartGenerator', () => import('vue-chartjs/legacy').then((m) => m.Line));
+Vue.component('BarChartGenerator', () => import('vue-chartjs/legacy').then((m) => m.Bar));
 
 new Vue({
   router,

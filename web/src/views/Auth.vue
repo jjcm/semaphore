@@ -399,6 +399,18 @@ export default {
     },
 
     async loadLoginData() {
+      // Prefer sign-in metadata inlined into the document by the server;
+      // fall back to fetching it when it is not present.
+      const inlined = window.semaphoreLoginMetadata;
+      if (inlined) {
+        delete window.semaphoreLoginMetadata;
+        this.oidcProviders = inlined.oidc_providers;
+        this.loginWithPassword = inlined.login_with_password;
+        this.authMethods = inlined.auth_methods || {};
+        this.ldapProviders = inlined.ldap_providers || [];
+        return;
+      }
+
       await axios({
         method: 'get',
         url: '/api/auth/login',
@@ -462,6 +474,13 @@ export default {
     },
 
     async getAuthenticationStatus() {
+      // The server already proved this request unauthenticated when it
+      // served the document, so the probe round trip can be skipped.
+      if (window.semaphoreUnauthenticated) {
+        delete window.semaphoreUnauthenticated;
+        return { status: 'unauthenticated' };
+      }
+
       try {
         await axios({
           method: 'get',

@@ -1,42 +1,47 @@
 import Vue from 'vue';
 import VueRouter from 'vue-router';
-import RestoreProject from '@/views/project/RestoreProject.vue';
-import Tasks from '@/views/Tasks.vue';
-import TaskList from '@/components/TaskList.vue';
-import TemplateDetails from '@/views/project/template/TemplateDetails.vue';
-import TemplateTerraformState from '@/views/project/template/TemplateTerraformState.vue';
-import Invites from '@/views/project/Invites.vue';
-import TemplatePerms from '@/views/project/template/TemplatePerms.vue';
-import Roles from '@/views/Roles.vue';
-import Schedule from '../views/project/Schedule.vue';
-import History from '../views/project/History.vue';
-import Activity from '../views/project/Activity.vue';
-import Settings from '../views/project/Settings.vue';
-import Templates from '../views/project/Templates.vue';
-import TemplateView from '../views/project/TemplateView.vue';
-import Environment from '../views/project/Environment.vue';
-import Inventory from '../views/project/Inventory.vue';
-import Keys from '../views/project/Keys.vue';
-import Repositories from '../views/project/Repositories.vue';
-import Team from '../views/project/Team.vue';
-import Users from '../views/Users.vue';
+// The auth view is the entry route for signed-out visitors, so it stays in
+// the entry bundle. Every other route is loaded on demand: signed-out
+// visitors never pay for authenticated views, and signed-in users only load
+// the views they visit.
 import Auth from '../views/Auth.vue';
-import New from '../views/project/New.vue';
-import Integrations from '../views/project/Integrations.vue';
-import IntegrationExtractor from '../views/project/IntegrationExtractor.vue';
-import Apps from '../views/Apps.vue';
-import Runners from '../views/Runners.vue';
-import Cluster from '../views/Cluster.vue';
-import Stats from '../views/project/Stats.vue';
-import Tokens from '../views/Tokens.vue';
-import AcceptInvite from '../views/AcceptInvite.vue';
-import SecretStorage from '../views/project/SecretStorages.vue';
-import Workflows from '../views/project/Workflows.vue';
-import WorkflowView from '../views/project/WorkflowView.vue';
-import WorkflowRuns from '../views/project/workflow/WorkflowRuns.vue';
-import WorkflowStats from '../views/project/workflow/WorkflowStats.vue';
-import WorkflowRun from '../views/project/WorkflowRun.vue';
-import WorkflowEditor from '../views/project/WorkflowEditor.vue';
+
+const RestoreProject = () => import('@/views/project/RestoreProject.vue');
+const Tasks = () => import('@/views/Tasks.vue');
+const TaskList = () => import('@/components/TaskList.vue');
+const TemplateDetails = () => import('@/views/project/template/TemplateDetails.vue');
+const TemplateTerraformState = () => import('@/views/project/template/TemplateTerraformState.vue');
+const Invites = () => import('@/views/project/Invites.vue');
+const TemplatePerms = () => import('@/views/project/template/TemplatePerms.vue');
+const Roles = () => import('@/views/Roles.vue');
+const Schedule = () => import('../views/project/Schedule.vue');
+const History = () => import('../views/project/History.vue');
+const Activity = () => import('../views/project/Activity.vue');
+const Settings = () => import('../views/project/Settings.vue');
+const Templates = () => import('../views/project/Templates.vue');
+const TemplateView = () => import('../views/project/TemplateView.vue');
+const Environment = () => import('../views/project/Environment.vue');
+const Inventory = () => import('../views/project/Inventory.vue');
+const Keys = () => import('../views/project/Keys.vue');
+const Repositories = () => import('../views/project/Repositories.vue');
+const Team = () => import('../views/project/Team.vue');
+const Users = () => import('../views/Users.vue');
+const New = () => import('../views/project/New.vue');
+const Integrations = () => import('../views/project/Integrations.vue');
+const IntegrationExtractor = () => import('../views/project/IntegrationExtractor.vue');
+const Apps = () => import('../views/Apps.vue');
+const Runners = () => import('../views/Runners.vue');
+const Cluster = () => import('../views/Cluster.vue');
+const Stats = () => import('../views/project/Stats.vue');
+const Tokens = () => import('../views/Tokens.vue');
+const AcceptInvite = () => import('../views/AcceptInvite.vue');
+const SecretStorage = () => import('../views/project/SecretStorages.vue');
+const Workflows = () => import('../views/project/Workflows.vue');
+const WorkflowView = () => import('../views/project/WorkflowView.vue');
+const WorkflowRuns = () => import('../views/project/workflow/WorkflowRuns.vue');
+const WorkflowStats = () => import('../views/project/workflow/WorkflowStats.vue');
+const WorkflowRun = () => import('../views/project/WorkflowRun.vue');
+const WorkflowEditor = () => import('../views/project/WorkflowEditor.vue');
 
 Vue.use(VueRouter);
 
