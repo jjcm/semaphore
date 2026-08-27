@@ -690,7 +690,11 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 		contentModified = true
 	}
 
-	if !strings.HasSuffix(name, ".html") {
+	if strings.HasSuffix(name, ".html") {
+		// A short freshness window lets repeat visits within it skip the
+		// revalidation round trip while still picking up new deploys quickly.
+		w.Header().Add("Cache-Control", "max-age=60, public, must-revalidate")
+	} else {
 		w.Header().Add(
 			"Cache-Control",
 			fmt.Sprintf("max-age=%d, public, must-revalidate, proxy-revalidate", 24*time.Hour),
