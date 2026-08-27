@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -670,6 +671,35 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 	}
 
 	contentModified := false
+
+	// A request without a session cookie is definitely unauthenticated, so
+	// the boot-critical API data the client would otherwise fetch in two
+	// chained round trips (session state, then sign-in metadata) can be
+	// inlined into the document. Requests with a cookie keep the normal
+	// client-side flow.
+	if name == "index.html" {
+		if _, cErr := r.Cookie("semaphore"); cErr != nil {
+			bootData := struct {
+				Authenticated bool           `json:"authenticated"`
+				LoginMetadata *loginMetadata `json:"login_metadata"`
+			}{
+				Authenticated: false,
+				LoginMetadata: buildLoginMetadata(),
+			}
+
+			// encoding/json escapes <, > and & so the payload is safe to
+			// embed inside a script element.
+			if bootJSON, jErr := json.Marshal(bootData); jErr == nil {
+				res = bytes.Replace(
+					res,
+					[]byte("</head>"),
+					[]byte("<script>window.semaphoreBootData="+string(bootJSON)+"</script></head>"),
+					1,
+				)
+				contentModified = true
+			}
+		}
+	}
 
 	if util.WebHostURL != nil && name == "index.html" {
 		baseURL := util.WebHostURL.String()

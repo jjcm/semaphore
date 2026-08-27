@@ -1194,6 +1194,22 @@ export default {
       this.darkMode = true;
     }
 
+    // The server inlines boot data into the document when the request is
+    // definitely unauthenticated, so the session round trip can be skipped.
+    const bootData = window.semaphoreBootData;
+    if (bootData && bootData.authenticated === false) {
+      delete window.semaphoreBootData;
+      window.semaphoreLoginMetadata = bootData.login_metadata;
+      if (this.$route.path !== '/auth/login') {
+        await this.$router.replace({
+          path: '/auth/login',
+          query: { return: this.$route.fullPath },
+        });
+      }
+      this.state = 'success';
+      return;
+    }
+
     try {
       await this.loadData();
       this.state = 'success';
