@@ -880,6 +880,7 @@ import ProjectForm from '@/components/ProjectForm.vue';
 import UserForm from '@/components/UserForm.vue';
 import EventBus from '@/event-bus';
 import socket from '@/socket';
+import { loadLocale } from '@/plugins/i18';
 
 import SubscriptionForm from '@/components/SubscriptionForm.vue';
 import RestoreProjectForm from '@/components/RestoreProjectForm.vue';
@@ -1404,13 +1405,18 @@ export default {
     applyLanguage(lang) {
       if (typeof lang !== 'string' || lang === '') {
         localStorage.removeItem('lang');
-        this.$i18n.locale = getSystemLang().flag;
+        const systemLocale = getSystemLang().flag;
+        loadLocale(systemLocale).then(() => {
+          this.$i18n.locale = systemLocale;
+        });
         return;
       }
 
       const locale = getLangInfo(lang).flag;
       localStorage.setItem('lang', locale);
-      this.$i18n.locale = locale;
+      loadLocale(locale).then(() => {
+        this.$i18n.locale = locale;
+      });
     },
 
     async loadUserOptions() {
